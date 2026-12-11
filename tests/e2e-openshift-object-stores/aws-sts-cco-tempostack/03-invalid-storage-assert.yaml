@@ -1,0 +1,9 @@
+apiVersion: tempo.grafana.com/v1alpha1
+kind: TempoStack
+metadata:
+  name: tmcco-invalid
+  namespace: chainsaw-awscco-tempo
+status:
+  (conditions[?type == 'ConfigurationError']):
+  - status: "True"
+    reason: InvalidStorageConfig

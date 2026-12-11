@@ -125,6 +125,28 @@ func validateGatewayOpenShiftModeRBAC(ctx context.Context, client client.Client)
 	return checkSubjectAccessReviews(ctx, client, req.UserInfo, sars)
 }
 
+// validateCredentialsRequestPermission checks if the user requesting the change on the CR
+// has permission to create the CredentialsRequest which the operator would create on their behalf
+// when selecting the token-cco credential mode.
+//
+// In this mode the operator asks the cloud-credential-operator to provision cloud credentials for
+// the Tempo instance. Selecting it must not allow a user without permission to create
+// CredentialsRequests to obtain cloud credentials.
+func validateCredentialsRequestPermission(ctx context.Context, client client.Client, namespace string) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return err
+	}
+
+	rules := []rbacv1.PolicyRule{{
+		APIGroups: []string{"cloudcredential.openshift.io"},
+		Resources: []string{"credentialsrequests"},
+		Verbs:     []string{"create"},
+	}}
+	sars := subjectAccessReviewsForRules(req.UserInfo, namespace, rules)
+	return checkSubjectAccessReviews(ctx, client, req.UserInfo, sars)
+}
+
 // validatePodCreatePermission checks if the user requesting the change on the CR
 // has permission to create pods in the given namespace.
 //

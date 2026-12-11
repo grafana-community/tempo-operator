@@ -1,0 +1,9 @@
+apiVersion: tempo.grafana.com/v1alpha1
+kind: TempoMonolithic
+metadata:
+  name: tmonocco-invalid
+  namespace: chainsaw-awscco-mono
+status:
+  (conditions[?type == 'ConfigurationError']):
+  - status: "True"
+    reason: InvalidStorageConfig

@@ -1,0 +1,14 @@
+# The storage secret of this instance intentionally does not exist, so that the reconciliation
+# fails with a ConfigurationError before any CredentialsRequest is built.
+apiVersion: tempo.grafana.com/v1alpha1
+kind: TempoMonolithic
+metadata:
+  name: tmonocco-invalid
+  namespace: chainsaw-awscco-mono
+spec:
+  storage:
+    traces:
+      backend: s3
+      s3:
+        secret: does-not-exist
+        credentialMode: token-cco

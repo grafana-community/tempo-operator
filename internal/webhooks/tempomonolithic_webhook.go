@@ -87,6 +87,7 @@ func (v *monolithicValidator) validateTempoMonolithic(ctx context.Context, tempo
 
 	errors = append(errors, validateName(tempo.Name)...)
 	addValidationResults(v.validateStorage(ctx, tempo))
+	errors = append(errors, v.validateCredentialMode(ctx, tempo)...)
 	errors = append(errors, v.validateJaegerUI(tempo)...)
 	addValidationResults(v.validateMultitenancy(ctx, tempo))
 	errors = append(errors, v.validateObservability(tempo)...)
@@ -118,6 +119,24 @@ func (v *monolithicValidator) validateStorage(ctx context.Context, tempo tempov1
 	}
 
 	return warnings, errs
+}
+
+// validateCredentialMode ensures the user requesting the change on the CR may select the
+// token-cco credential mode, in which the operator requests cloud credentials on their behalf.
+func (v *monolithicValidator) validateCredentialMode(ctx context.Context, tempo tempov1alpha1.TempoMonolithic) field.ErrorList {
+	if tempo.Spec.Storage.Traces.S3 == nil || tempo.Spec.Storage.Traces.S3.CredentialMode != tempov1alpha1.CredentialModeTokenCCO {
+		return nil
+	}
+
+	err := validateCredentialsRequestPermission(ctx, v.client, tempo.Namespace)
+	if err != nil {
+		return field.ErrorList{field.Forbidden(
+			field.NewPath("spec", "storage", "traces", "s3", "credentialMode"),
+			fmt.Sprintf("Cannot use the %s credential mode: %v", tempov1alpha1.CredentialModeTokenCCO, err),
+		)}
+	}
+
+	return nil
 }
 
 // jaegerUIDeprecationWarning is returned when the deprecated Jaeger UI is enabled.

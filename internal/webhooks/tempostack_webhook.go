@@ -371,6 +371,24 @@ func (v *validator) validateStorage(ctx context.Context, tempo v1alpha1.TempoSta
 	return warnings, errs
 }
 
+// validateCredentialMode ensures the user requesting the change on the CR may select the
+// token-cco credential mode, in which the operator requests cloud credentials on their behalf.
+func (v *validator) validateCredentialMode(ctx context.Context, tempo v1alpha1.TempoStack) field.ErrorList {
+	if tempo.Spec.Storage.Secret.CredentialMode != v1alpha1.CredentialModeTokenCCO {
+		return nil
+	}
+
+	err := validateCredentialsRequestPermission(ctx, v.client, tempo.Namespace)
+	if err != nil {
+		return field.ErrorList{field.Forbidden(
+			field.NewPath("spec").Child("storage").Child("secret").Child("credentialMode"),
+			fmt.Sprintf("Cannot use the %s credential mode: %v", v1alpha1.CredentialModeTokenCCO, err),
+		)}
+	}
+
+	return nil
+}
+
 func (v *validator) validateReplicationFactor(tempo v1alpha1.TempoStack) field.ErrorList {
 	// Validate minimum quorum on ingestors according to replicas and replication factor
 	replicatonFactor := tempo.Spec.ReplicationFactor
@@ -690,6 +708,7 @@ func (v *validator) validate(ctx context.Context, tempo *v1alpha1.TempoStack) (a
 	allErrors = append(allErrors, v.validatePodOverrides(ctx, *tempo)...)
 	allErrors = append(allErrors, v.validateServiceAccount(ctx, *tempo)...)
 	addValidationResults(v.validateStorage(ctx, *tempo))
+	allErrors = append(allErrors, v.validateCredentialMode(ctx, *tempo)...)
 
 	if tempo.Spec.ExtraConfig != nil && len(tempo.Spec.ExtraConfig.Tempo.Raw) > 0 {
 		allWarnings = append(allWarnings, admission.Warnings{

@@ -33,6 +33,7 @@ aws_account_id=$(aws sts get-caller-identity --query 'Account' --output text)
 cluster_id=$(oc get clusterversion -o jsonpath='{.items[].spec.clusterID}{"\n"}')
 trust_rel_file="/tmp/$tempo_ns-trust.json"
 role_name="tracing-$tempo_ns-$OPENSHIFT_BUILD_NAMESPACE"
+policy_name="tempo-s3-access"
 
 # Create a trust relationship file
 cat > "$trust_rel_file" <<EOF
@@ -65,10 +66,34 @@ role_arn=$(aws iam create-role \
              --query Role.Arn \
              --output text)
 
-echo "Attaching role policy 'AmazonS3FullAccess' to role '$role_name'..."
-aws iam attach-role-policy \
+# Attach an inline policy scoped to the bucket of this instance, mirroring the policy the operator
+# requests in the CredentialsRequest (see encodeProviderSpec in
+# internal/manifests/cloudcredentials/credentialsrequests.go). Attaching AmazonS3FullAccess here
+# instead would let the test pass no matter which permissions the operator requests.
+policy_file="/tmp/$tempo_ns-policy.json"
+cat > "$policy_file" <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::${bucket_name}"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+      "Resource": "arn:aws:s3:::${bucket_name}/*"
+    }
+  ]
+}
+EOF
+
+echo "Attaching inline policy scoped to bucket '$bucket_name' to role '$role_name'..."
+aws iam put-role-policy \
   --role-name "$role_name" \
-  --policy-arn "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+  --policy-name "$policy_name" \
+  --policy-document "file://$policy_file"
 
 echo "Role created and policy attached successfully!"
 

@@ -1,0 +1,7 @@
+# The operator must not request cloud credentials for an instance whose storage configuration
+# it could not resolve.
+apiVersion: cloudcredential.openshift.io/v1
+kind: CredentialsRequest
+metadata:
+  name: tmonocco-invalid
+  namespace: chainsaw-awscco-mono

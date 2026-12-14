@@ -24,11 +24,11 @@ tempo_name="$1"
 tempo_ns="$2"
 bucket_name="tracing-$tempo_ns-$OPENSHIFT_BUILD_NAMESPACE"
 role_name="tracing-$tempo_ns-$OPENSHIFT_BUILD_NAMESPACE"
+policy_name="tempo-s3-access"
 
 # Remove role policy
 echo "Remove IAM policy and delete role $role_name"
-aws iam detach-role-policy --role-name "$role_name" \
---policy-arn "arn:aws:iam::aws:policy/AmazonS3FullAccess"
+aws iam delete-role-policy --role-name "$role_name" --policy-name "$policy_name"
 
 # Delete the IAM role
 aws iam delete-role --role-name "$role_name"

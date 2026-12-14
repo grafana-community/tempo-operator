@@ -52,6 +52,18 @@ spec:
     - assert:
         timeout: 5m
         file: 02-install-tempostack-assert.yaml
+  - name: Verify no CredentialsRequest is created for an invalid storage configuration
+    try:
+    - apply:
+        file: 03-invalid-storage.yaml
+    - assert:
+        timeout: 2m
+        file: 03-invalid-storage-assert.yaml
+    - error:
+        file: 03-invalid-storage-error.yaml
+    cleanup:
+    - delete:
+        file: 03-invalid-storage.yaml
   - name: Generate traces
     try:
     - apply:

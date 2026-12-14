@@ -28,6 +28,18 @@ spec:
     - assert:
         timeout: 5m
         file: 01-install-monolithic-assert.yaml
+  - name: Verify no CredentialsRequest is created for an invalid storage configuration
+    try:
+    - apply:
+        file: 02-invalid-storage.yaml
+    - assert:
+        timeout: 2m
+        file: 02-invalid-storage-assert.yaml
+    - error:
+        file: 02-invalid-storage-error.yaml
+    cleanup:
+    - delete:
+        file: 02-invalid-storage.yaml
   - name: Generate traces
     try:
     - apply:

@@ -119,7 +119,7 @@ func TestBuildCredentialsRequest_ARNPartition(t *testing.T) {
 			require.Len(t, decoded.StatementEntries, 2)
 			assert.Equal(t, []string{"s3:ListBucket"}, decoded.StatementEntries[0].Action)
 			assert.Equal(t, tt.expectedBucket, decoded.StatementEntries[0].Resource)
-			assert.Equal(t, []string{"s3:PutObject", "s3:GetObject", "s3:DeleteObject"}, decoded.StatementEntries[1].Action)
+			assert.Equal(t, []string{"s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:GetObjectTagging", "s3:PutObjectTagging"}, decoded.StatementEntries[1].Action)
 			assert.Equal(t, fmt.Sprintf("%s/*", tt.expectedBucket), decoded.StatementEntries[1].Resource)
 			require.Equal(t, "test-rolearn", decoded.STSIAMRoleARN)
 		})

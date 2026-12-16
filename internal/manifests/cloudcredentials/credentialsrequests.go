@@ -79,10 +79,14 @@ func encodeProviderSpec(env *manifestutils.TokenCCOAuthConfig, bucket string) (*
 					Resource: bucketARN,
 				},
 				{
+					// The minimal permissions Tempo documents for a bucket which already exists,
+					// see https://grafana.com/docs/tempo/latest/configuration/hosted-storage/s3/
 					Action: []string{
 						"s3:PutObject",
 						"s3:GetObject",
 						"s3:DeleteObject",
+						"s3:GetObjectTagging",
+						"s3:PutObjectTagging",
 					},
 					Effect:   "Allow",
 					Resource: fmt.Sprintf("%s/*", bucketARN),

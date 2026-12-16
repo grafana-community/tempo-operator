@@ -115,12 +115,14 @@ func TestBuildCredentialsRequest_ARNPartition(t *testing.T) {
 			decoded := &cloudcredentialv1.AWSProviderSpec{}
 			require.NoError(t, cloudcredentialv1.Codec.DecodeProviderSpec(credReq.Spec.ProviderSpec, decoded))
 
-			// The bucket-level and the object-level actions are granted on separate resource ARNs.
+			// The documented actions are granted on the objects within the bucket and on the
+			// bucket itself, which the CCO API can only express as two statement entries.
+			expectedActions := []string{"s3:PutObject", "s3:GetObject", "s3:ListBucket", "s3:DeleteObject", "s3:GetObjectTagging", "s3:PutObjectTagging"}
 			require.Len(t, decoded.StatementEntries, 2)
-			assert.Equal(t, []string{"s3:ListBucket"}, decoded.StatementEntries[0].Action)
-			assert.Equal(t, tt.expectedBucket, decoded.StatementEntries[0].Resource)
-			assert.Equal(t, []string{"s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:GetObjectTagging", "s3:PutObjectTagging"}, decoded.StatementEntries[1].Action)
-			assert.Equal(t, fmt.Sprintf("%s/*", tt.expectedBucket), decoded.StatementEntries[1].Resource)
+			assert.Equal(t, expectedActions, decoded.StatementEntries[0].Action)
+			assert.Equal(t, fmt.Sprintf("%s/*", tt.expectedBucket), decoded.StatementEntries[0].Resource)
+			assert.Equal(t, expectedActions, decoded.StatementEntries[1].Action)
+			assert.Equal(t, tt.expectedBucket, decoded.StatementEntries[1].Resource)
 			require.Equal(t, "test-rolearn", decoded.STSIAMRoleARN)
 		})
 	}

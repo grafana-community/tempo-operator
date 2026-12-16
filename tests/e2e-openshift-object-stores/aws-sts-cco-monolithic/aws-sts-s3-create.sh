@@ -68,22 +68,27 @@ role_arn=$(aws iam create-role \
 
 # Attach an inline policy scoped to the bucket of this instance, mirroring the policy the operator
 # requests in the CredentialsRequest (see encodeProviderSpec in
-# internal/manifests/cloudcredentials/credentialsrequests.go). Attaching AmazonS3FullAccess here
-# instead would let the test pass no matter which permissions the operator requests.
+# internal/manifests/cloudcredentials/credentialsrequests.go) and the minimal permissions
+# documented at https://grafana.com/docs/tempo/latest/configuration/hosted-storage/s3/.
+# Attaching AmazonS3FullAccess here instead would let the test pass no matter which permissions
+# the operator requests.
 policy_file="/tmp/$tempo_ns-policy.json"
 cat > "$policy_file" <<EOF
 {
   "Version": "2012-10-17",
   "Statement": [
     {
+      "Sid": "TempoPermissions",
       "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
-      "Resource": "arn:aws:s3:::${bucket_name}"
-    },
-    {
-      "Effect": "Allow",
-      "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject", "s3:GetObjectTagging", "s3:PutObjectTagging"],
-      "Resource": "arn:aws:s3:::${bucket_name}/*"
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:ListBucket",
+        "s3:DeleteObject",
+        "s3:GetObjectTagging",
+        "s3:PutObjectTagging"
+      ],
+      "Resource": ["arn:aws:s3:::${bucket_name}/*", "arn:aws:s3:::${bucket_name}"]
     }
   ]
 }

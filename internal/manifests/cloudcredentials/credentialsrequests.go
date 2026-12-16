@@ -16,6 +16,17 @@ import (
 // defaultAWSPartition is the partition assumed when the role ARN does not name a known one.
 const defaultAWSPartition = "aws"
 
+// s3Actions are the minimal permissions Tempo documents for a bucket which already exists,
+// see https://grafana.com/docs/tempo/latest/configuration/hosted-storage/s3/
+var s3Actions = []string{
+	"s3:PutObject",
+	"s3:GetObject",
+	"s3:ListBucket",
+	"s3:DeleteObject",
+	"s3:GetObjectTagging",
+	"s3:PutObjectTagging",
+}
+
 // BuildCredentialsRequest return new CCO object.
 // The bucket is the object storage bucket of the Tempo instance, the requested cloud permissions
 // are scoped to it.
@@ -69,27 +80,21 @@ func encodeProviderSpec(env *manifestutils.TokenCCOAuthConfig, bucket string) (*
 
 		bucketARN := fmt.Sprintf("arn:%s:s3:::%s", partition, bucket)
 
+		// The documented policy is a single statement granting s3Actions on the bucket and on
+		// the objects within it. A StatementEntry of the CCO API holds a single resource, so
+		// it is expressed as two entries with the same actions, one per resource ARN, which
+		// expands to the same set of permissions.
 		spec = &cloudcredentialv1.AWSProviderSpec{
 			StatementEntries: []cloudcredentialv1.StatementEntry{
 				{
-					// s3:ListBucket acts on the bucket itself, the object actions below act on
-					// the objects within it, therefore they need separate resource ARNs.
-					Action:   []string{"s3:ListBucket"},
-					Effect:   "Allow",
-					Resource: bucketARN,
-				},
-				{
-					// The minimal permissions Tempo documents for a bucket which already exists,
-					// see https://grafana.com/docs/tempo/latest/configuration/hosted-storage/s3/
-					Action: []string{
-						"s3:PutObject",
-						"s3:GetObject",
-						"s3:DeleteObject",
-						"s3:GetObjectTagging",
-						"s3:PutObjectTagging",
-					},
+					Action:   s3Actions,
 					Effect:   "Allow",
 					Resource: fmt.Sprintf("%s/*", bucketARN),
+				},
+				{
+					Action:   s3Actions,
+					Effect:   "Allow",
+					Resource: bucketARN,
 				},
 			},
 			STSIAMRoleARN: env.AWS.RoleARN,

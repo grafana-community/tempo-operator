@@ -38,15 +38,16 @@ The `Resource` of the `CredentialsRequest` uses the partition of the role ARN ra
 the region, because an IAM policy must name resources in the same partition as the role it is
 attached to.
 
-The requested actions are the [minimal permissions Tempo
+The requested policy is the [minimal one Tempo
 documents](https://grafana.com/docs/tempo/latest/configuration/hosted-storage/s3/) for a bucket
-which already exists: `s3:ListBucket`, `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`,
-`s3:GetObjectTagging` and `s3:PutObjectTagging`.
+which already exists: `s3:PutObject`, `s3:GetObject`, `s3:ListBucket`, `s3:DeleteObject`,
+`s3:GetObjectTagging` and `s3:PutObjectTagging`, on the bucket and on the objects within it.
 
-The two resource ARNs are needed because `s3:ListBucket` is a bucket-level action, while the
-remaining ones act on the objects within the bucket. The bucket name comes from the storage secret,
-therefore the `CredentialsRequest` is only built once the storage configuration of the instance has
-been resolved and validated.
+Tempo documents it as a single statement listing both resources. A `StatementEntry` of the CCO API
+holds a single `Resource`, so the operator emits two entries with the same actions, one per
+resource ARN, which expands to the same set of permissions. The bucket name comes from the storage
+secret, therefore the `CredentialsRequest` is only built once the storage configuration of the
+instance has been resolved and validated.
 
 Because the bucket name is interpolated into an IAM policy, it is validated against the S3 bucket
 naming rules in the `token` and `token-cco` modes: a name such as `*` would otherwise request

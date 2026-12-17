@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/grafana/tempo-operator/internal/manifests/gateway"
+	"github.com/grafana-community/tempo-operator/internal/manifests/gateway"
 
 	authenticationv1 "k8s.io/api/authentication/v1"
 	authorizationv1 "k8s.io/api/authorization/v1"
@@ -122,6 +122,44 @@ func validateGatewayOpenShiftModeRBAC(ctx context.Context, client client.Client)
 
 	clusterRole := gateway.NewAccessReviewClusterRole("", map[string]string{})
 	sars := subjectAccessReviewsForRules(req.UserInfo, "", clusterRole.Rules)
+	return checkSubjectAccessReviews(ctx, client, req.UserInfo, sars)
+}
+
+// validateCredentialsRequestPermission checks if the user requesting the change on the CR
+// has permission to create the CredentialsRequest which the operator would create on their behalf
+// when selecting the token-cco credential mode.
+func validateCredentialsRequestPermission(ctx context.Context, client client.Client, namespace string) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return err
+	}
+
+	rules := []rbacv1.PolicyRule{{
+		APIGroups: []string{"cloudcredential.openshift.io"},
+		Resources: []string{"credentialsrequests"},
+		Verbs:     []string{"create"},
+	}}
+	sars := subjectAccessReviewsForRules(req.UserInfo, namespace, rules)
+	return checkSubjectAccessReviews(ctx, client, req.UserInfo, sars)
+}
+
+// validateGrafanaDatasourcePermission checks if the user requesting the change on the CR
+// has permission to create the GrafanaDatasource which the operator would create on their behalf
+// when enabling the Grafana data source.
+//
+// The GrafanaDatasource allows cross-namespace imports, i.e. it gets registered in Grafana instances in other namespaces.
+func validateGrafanaDatasourcePermission(ctx context.Context, client client.Client, namespace string) error {
+	req, err := admission.RequestFromContext(ctx)
+	if err != nil {
+		return err
+	}
+
+	rules := []rbacv1.PolicyRule{{
+		APIGroups: []string{"grafana.integreatly.org"},
+		Resources: []string{"grafanadatasources"},
+		Verbs:     []string{"create"},
+	}}
+	sars := subjectAccessReviewsForRules(req.UserInfo, namespace, rules)
 	return checkSubjectAccessReviews(ctx, client, req.UserInfo, sars)
 }
 

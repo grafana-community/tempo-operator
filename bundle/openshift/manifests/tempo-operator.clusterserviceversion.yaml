@@ -73,17 +73,17 @@ metadata:
       ]
     capabilities: Deep Insights
     categories: Logging & Tracing,Monitoring,Observability
-    containerImage: ghcr.io/grafana/tempo-operator/tempo-operator:v0.23.1
-    createdAt: "2026-10-22T09:07:23Z"
+    containerImage: ghcr.io/grafana-community/tempo-operator/tempo-operator:v0.24.0
+    createdAt: "2026-12-10T13:12:30Z"
     description: Create and manage deployments of Tempo, a high-scale distributed
       tracing backend.
     operatorframework.io/cluster-monitoring: "true"
     operatorframework.io/suggested-namespace: tempo-operator-system
     operators.operatorframework.io/builder: operator-sdk-v1.36.0
     operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
-    repository: https://github.com/grafana/tempo-operator
+    repository: https://github.com/grafana-community/tempo-operator
     support: Grafana Tempo Operator SIG
-  name: tempo-operator.v0.23.1
+  name: tempo-operator.v0.24.0
   namespace: placeholder
 spec:
   apiservicedefinitions: {}
@@ -1863,11 +1863,11 @@ spec:
                 - --metrics-tls-cert-dir=/var/run/tls/server/
                 env:
                 - name: RELATED_IMAGE_TEMPO
-                  value: docker.io/grafana/tempo:2.10.10
+                  value: docker.io/grafana/tempo:2.10.11
                 - name: RELATED_IMAGE_JAEGER_QUERY
                   value: docker.io/jaegertracing/jaeger-query:1.68.0
                 - name: RELATED_IMAGE_TEMPO_QUERY
-                  value: docker.io/grafana/tempo-query:2.10.10
+                  value: docker.io/grafana/tempo-query:2.10.11
                 - name: RELATED_IMAGE_TEMPO_GATEWAY
                   value: quay.io/observatorium/api:main-2026-10-13-d17ce87
                 - name: RELATED_IMAGE_TEMPO_GATEWAY_OPA
@@ -1880,7 +1880,7 @@ spec:
                   value: openshift.route,openshift.servingCertsService,openshift.oauthProxy,openshift.noAuthWarning,openshift.clusterTLSPolicy,prometheusOperator,observability.metrics.createServiceMonitors,observability.metrics.createPrometheusRules
                 - name: DEFAULT_POD_SECURITY_CONTEXT
                   value: '{}'
-                image: ghcr.io/grafana/tempo-operator/tempo-operator:v0.23.1
+                image: ghcr.io/grafana-community/tempo-operator/tempo-operator:v0.24.0
                 livenessProbe:
                   httpGet:
                     path: /healthz
@@ -1981,7 +1981,7 @@ spec:
   - database
   links:
   - name: Tempo Operator
-    url: https://github.com/grafana/tempo-operator
+    url: https://github.com/grafana-community/tempo-operator
   maintainers:
   - email: ruben.vp8510@gmail.com
     name: Ruben Vargas
@@ -1998,11 +1998,11 @@ spec:
   provider:
     name: Grafana Tempo Operator SIG
   relatedImages:
-  - image: docker.io/grafana/tempo:2.10.10
+  - image: docker.io/grafana/tempo:2.10.11
     name: tempo
   - image: docker.io/jaegertracing/jaeger-query:1.68.0
     name: jaeger-query
-  - image: docker.io/grafana/tempo-query:2.10.10
+  - image: docker.io/grafana/tempo-query:2.10.11
     name: tempo-query
   - image: quay.io/observatorium/api:main-2026-10-13-d17ce87
     name: tempo-gateway
@@ -2010,7 +2010,7 @@ spec:
     name: tempo-gateway-opa
   - image: quay.io/openshift/origin-oauth-proxy:4.14
     name: oauth-proxy
-  version: 0.23.1
+  version: 0.24.0
   webhookdefinitions:
   - admissionReviewVersions:
     - v1

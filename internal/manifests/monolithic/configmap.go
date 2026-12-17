@@ -12,11 +12,11 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/utils/ptr"
 
-	"github.com/grafana/tempo-operator/api/tempo/v1alpha1"
-	tempoStackConfig "github.com/grafana/tempo-operator/internal/manifests/config"
-	"github.com/grafana/tempo-operator/internal/manifests/manifestutils"
-	"github.com/grafana/tempo-operator/internal/manifests/naming"
-	"github.com/grafana/tempo-operator/internal/tlsprofile"
+	"github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	tempoStackConfig "github.com/grafana-community/tempo-operator/internal/manifests/config"
+	"github.com/grafana-community/tempo-operator/internal/manifests/manifestutils"
+	"github.com/grafana-community/tempo-operator/internal/manifests/naming"
+	"github.com/grafana-community/tempo-operator/internal/tlsprofile"
 )
 
 type tempoReceiverTLSConfig struct {
@@ -216,9 +216,7 @@ func buildTempoConfig(opts Options) ([]byte, error) {
 		if opts.CtrlConfig.Gates.HTTPEncryption {
 			config.Server.TLSMinVersion = opts.TLSProfile.MinTLSVersion
 			config.Server.TLSCipherSuites = opts.TLSProfile.CipherSuites()
-			if opts.CtrlConfig.Gates.Tempo.TLSCurvePreferences {
-				config.Server.TLSCurvePreferences = opts.TLSProfile.CurvePreferencesDSKit()
-			}
+			config.Server.TLSCurvePreferences = opts.TLSProfile.CurvePreferencesDSKit()
 			config.Server.HTTPTLSConfig = &tempoHTTPTLSConfig{
 				CertFile:       path.Join(manifestutils.TempoInternalTLSCertDir, manifestutils.TLSCertFilename),
 				KeyFile:        path.Join(manifestutils.TempoInternalTLSCertDir, manifestutils.TLSKeyFilename),

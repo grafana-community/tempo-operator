@@ -14,10 +14,10 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
-	configv1alpha1 "github.com/grafana/tempo-operator/api/config/v1alpha1"
-	tempov1alpha1 "github.com/grafana/tempo-operator/api/tempo/v1alpha1"
-	"github.com/grafana/tempo-operator/internal/handlers/storage"
-	"github.com/grafana/tempo-operator/internal/status"
+	configv1alpha1 "github.com/grafana-community/tempo-operator/api/config/v1alpha1"
+	tempov1alpha1 "github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	"github.com/grafana-community/tempo-operator/internal/handlers/storage"
+	"github.com/grafana-community/tempo-operator/internal/status"
 )
 
 // TempoMonolithicWebhook provides webhooks for TempoMonolithic CR.
@@ -89,7 +89,7 @@ func (v *monolithicValidator) validateTempoMonolithic(ctx context.Context, tempo
 	addValidationResults(v.validateStorage(ctx, tempo))
 	errors = append(errors, v.validateJaegerUI(tempo)...)
 	addValidationResults(v.validateMultitenancy(ctx, tempo))
-	errors = append(errors, v.validateObservability(tempo)...)
+	errors = append(errors, v.validateObservability(ctx, tempo)...)
 	errors = append(errors, v.validatePodOverrides(ctx, tempo)...)
 	errors = append(errors, v.validateServiceAccount(ctx, tempo)...)
 	errors = append(errors, v.validateConflictWithTempoStack(ctx, tempo)...)
@@ -103,6 +103,20 @@ func (v *monolithicValidator) validateTempoMonolithic(ctx context.Context, tempo
 func (v *monolithicValidator) validateStorage(ctx context.Context, tempo tempov1alpha1.TempoMonolithic) (admission.Warnings, field.ErrorList) {
 	var warnings admission.Warnings
 
+	// Check the spec field before resolving storage params, which returns early if the storage secret does not exist yet.
+	// Otherwise users could skip this check by creating the CR before the secret, and the operator would still create the CredentialsRequest later.
+	// This relies on the token-cco credential mode never being inferred from the storage secret, which can be modified later without running this webhook.
+	if tempo.Spec.Storage != nil && tempo.Spec.Storage.Traces.Backend == tempov1alpha1.MonolithicTracesStorageBackendS3 &&
+		tempo.Spec.Storage.Traces.S3 != nil && tempo.Spec.Storage.Traces.S3.CredentialMode == tempov1alpha1.CredentialModeTokenCCO {
+		err := validateCredentialsRequestPermission(ctx, v.client, tempo.Namespace)
+		if err != nil {
+			return nil, field.ErrorList{field.Forbidden(
+				field.NewPath("spec", "storage", "traces", "s3", "credentialMode"),
+				fmt.Sprintf("Cannot use the %s credential mode: %v", tempov1alpha1.CredentialModeTokenCCO, err),
+			)}
+		}
+	}
+
 	params, errs := storage.GetStorageParamsForTempoMonolithic(ctx, v.client, tempo)
 	if len(errs) == 1 && (strings.HasPrefix(errs[0].Detail, storage.ErrFetchingSecret) || strings.HasPrefix(errs[0].Detail, storage.ErrFetchingConfigMap)) {
 		// Do not fail the validation if the storage secret or TLS CA ConfigMap is not found, the user can create these objects later.
@@ -112,7 +126,7 @@ func (v *monolithicValidator) validateStorage(ctx context.Context, tempo tempov1
 
 	// An https:// S3 endpoint connects over TLS regardless of the storage TLS toggle,
 	// which only controls the custom CA/certificate configuration.
-	tlsEnabled := tempo.Spec.Storage.Traces.S3 != nil && tempo.Spec.Storage.Traces.S3.TLS != nil && tempo.Spec.Storage.Traces.S3.TLS.Enabled
+	tlsEnabled := tempo.Spec.Storage != nil && tempo.Spec.Storage.Traces.S3 != nil && tempo.Spec.Storage.Traces.S3.TLS != nil && tempo.Spec.Storage.Traces.S3.TLS.Enabled
 	if params.CredentialMode == tempov1alpha1.CredentialModeStatic && params.S3 != nil && !params.S3.Insecure && !tlsEnabled {
 		warnings = append(warnings, "the S3 endpoint uses https://, therefore the connection to object storage will use TLS even though spec.storage.traces.s3.tls.enabled is false")
 	}
@@ -207,7 +221,7 @@ func (v *monolithicValidator) validateMultitenancy(ctx context.Context, tempo te
 	return nil, nil
 }
 
-func (v *monolithicValidator) validateObservability(tempo tempov1alpha1.TempoMonolithic) field.ErrorList {
+func (v *monolithicValidator) validateObservability(ctx context.Context, tempo tempov1alpha1.TempoMonolithic) field.ErrorList {
 	if tempo.Spec.Observability == nil {
 		return nil
 	}
@@ -263,6 +277,16 @@ func (v *monolithicValidator) validateObservability(tempo tempov1alpha1.TempoMon
 				tempo.Spec.Observability.Grafana.DataSource.Enabled,
 				"creating a data source for Tempo is not support if the gateway is enabled",
 			)}
+		}
+
+		if tempo.Spec.Observability.Grafana.DataSource != nil && tempo.Spec.Observability.Grafana.DataSource.Enabled {
+			err := validateGrafanaDatasourcePermission(ctx, v.client, tempo.Namespace)
+			if err != nil {
+				return field.ErrorList{field.Forbidden(
+					grafanaBase.Child("dataSource", "enabled"),
+					fmt.Sprintf("Cannot create a data source for Tempo: %v", err),
+				)}
+			}
 		}
 	}
 

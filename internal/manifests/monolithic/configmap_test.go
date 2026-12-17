@@ -10,10 +10,10 @@ import (
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	configv1alpha1 "github.com/grafana/tempo-operator/api/config/v1alpha1"
-	"github.com/grafana/tempo-operator/api/tempo/v1alpha1"
-	"github.com/grafana/tempo-operator/internal/manifests/manifestutils"
-	"github.com/grafana/tempo-operator/internal/tlsprofile"
+	configv1alpha1 "github.com/grafana-community/tempo-operator/api/config/v1alpha1"
+	"github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	"github.com/grafana-community/tempo-operator/internal/manifests/manifestutils"
+	"github.com/grafana-community/tempo-operator/internal/tlsprofile"
 )
 
 func TestBuildConfigMap(t *testing.T) {
@@ -694,6 +694,7 @@ server:
   http_listen_address: 0.0.0.0
   grpc_listen_address: localhost
   http_server_read_timeout: 30s
+  tls_curve_preferences: X25519MLKEM768,CurveP256,X25519
   http_server_write_timeout: 30s
   http_tls_config:
     cert_file: /var/run/tls/server/tls.crt
@@ -758,7 +759,6 @@ func TestBuildTempoConfigTempoTLSCurvePreferences(t *testing.T) {
 		CtrlConfig: configv1alpha1.ProjectConfig{
 			Gates: configv1alpha1.FeatureGates{
 				HTTPEncryption: true,
-				Tempo:          configv1alpha1.TempoFeatureGates{TLSCurvePreferences: true},
 			},
 		},
 		Tempo: v1alpha1.TempoMonolithic{

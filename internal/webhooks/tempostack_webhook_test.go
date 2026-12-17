@@ -20,11 +20,11 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
-	configv1alpha1 "github.com/grafana/tempo-operator/api/config/v1alpha1"
-	"github.com/grafana/tempo-operator/api/tempo/v1alpha1"
-	"github.com/grafana/tempo-operator/internal/handlers/storage"
-	"github.com/grafana/tempo-operator/internal/manifests/manifestutils"
-	"github.com/grafana/tempo-operator/internal/manifests/naming"
+	configv1alpha1 "github.com/grafana-community/tempo-operator/api/config/v1alpha1"
+	"github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	"github.com/grafana-community/tempo-operator/internal/handlers/storage"
+	"github.com/grafana-community/tempo-operator/internal/manifests/manifestutils"
+	"github.com/grafana-community/tempo-operator/internal/manifests/naming"
 )
 
 func TestDefault(t *testing.T) {
@@ -2675,8 +2675,8 @@ func TestValidatorObservabilityTracingConfig(t *testing.T) {
 
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
-			v := &validator{ctrlConfig: tc.ctrlConfig}
-			assert.Equal(t, tc.expected, v.validateObservability(tc.input))
+			v := &validator{ctrlConfig: tc.ctrlConfig, client: &sarRecorder{allowed: true}}
+			assert.Equal(t, tc.expected, v.validateObservability(newAdmissionContext(), tc.input))
 		})
 	}
 }
@@ -2770,8 +2770,8 @@ func TestValidatorObservabilityGrafana(t *testing.T) {
 
 	for _, tc := range tt {
 		t.Run(tc.name, func(t *testing.T) {
-			v := &validator{ctrlConfig: tc.ctrlConfig}
-			assert.Equal(t, tc.expected, v.validateObservability(tc.input))
+			v := &validator{ctrlConfig: tc.ctrlConfig, client: &sarRecorder{allowed: true}}
+			assert.Equal(t, tc.expected, v.validateObservability(newAdmissionContext(), tc.input))
 		})
 	}
 }

@@ -23,13 +23,13 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	"sigs.k8s.io/controller-runtime/pkg/webhook/admission"
 
-	configv1alpha1 "github.com/grafana/tempo-operator/api/config/v1alpha1"
-	"github.com/grafana/tempo-operator/api/tempo/v1alpha1"
-	"github.com/grafana/tempo-operator/internal/autodetect"
-	"github.com/grafana/tempo-operator/internal/handlers/storage"
-	"github.com/grafana/tempo-operator/internal/manifests/manifestutils"
-	"github.com/grafana/tempo-operator/internal/manifests/naming"
-	"github.com/grafana/tempo-operator/internal/status"
+	configv1alpha1 "github.com/grafana-community/tempo-operator/api/config/v1alpha1"
+	"github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	"github.com/grafana-community/tempo-operator/internal/autodetect"
+	"github.com/grafana-community/tempo-operator/internal/handlers/storage"
+	"github.com/grafana-community/tempo-operator/internal/manifests/manifestutils"
+	"github.com/grafana-community/tempo-operator/internal/manifests/naming"
+	"github.com/grafana-community/tempo-operator/internal/status"
 )
 
 var (
@@ -355,6 +355,19 @@ func (v *validator) validateServiceAccount(ctx context.Context, tempo v1alpha1.T
 func (v *validator) validateStorage(ctx context.Context, tempo v1alpha1.TempoStack) (admission.Warnings, field.ErrorList) {
 	var warnings admission.Warnings
 
+	// Check the spec field before resolving storage params, which returns early if the storage secret does not exist yet.
+	// Otherwise users could skip this check by creating the CR before the secret, and the operator would still create the CredentialsRequest later.
+	// This relies on the token-cco credential mode never being inferred from the storage secret, which can be modified later without running this webhook.
+	if tempo.Spec.Storage.Secret.CredentialMode == v1alpha1.CredentialModeTokenCCO {
+		err := validateCredentialsRequestPermission(ctx, v.client, tempo.Namespace)
+		if err != nil {
+			return nil, field.ErrorList{field.Forbidden(
+				field.NewPath("spec").Child("storage").Child("secret").Child("credentialMode"),
+				fmt.Sprintf("Cannot use the %s credential mode: %v", v1alpha1.CredentialModeTokenCCO, err),
+			)}
+		}
+	}
+
 	params, errs := storage.GetStorageParamsForTempoStack(ctx, v.client, tempo)
 	if len(errs) == 1 && (strings.HasPrefix(errs[0].Detail, storage.ErrFetchingSecret) || strings.HasPrefix(errs[0].Detail, storage.ErrFetchingConfigMap)) {
 		// Do not fail the validation if the storage secret or TLS CA ConfigMap is not found, the user can create these objects later.
@@ -515,7 +528,7 @@ func (v *validator) validateGateway(ctx context.Context, tempo v1alpha1.TempoSta
 	return nil, nil
 }
 
-func (v *validator) validateObservability(tempo v1alpha1.TempoStack) field.ErrorList {
+func (v *validator) validateObservability(ctx context.Context, tempo v1alpha1.TempoStack) field.ErrorList {
 	observabilityBase := field.NewPath("spec").Child("observability")
 
 	metricsBase := observabilityBase.Child("metrics")
@@ -578,6 +591,16 @@ func (v *validator) validateObservability(tempo v1alpha1.TempoStack) field.Error
 			tempo.Spec.Observability.Grafana.CreateDatasource,
 			"creating a data source for Tempo is not support if the gateway is enabled",
 		)}
+	}
+
+	if tempo.Spec.Observability.Grafana.CreateDatasource {
+		err := validateGrafanaDatasourcePermission(ctx, v.client, tempo.Namespace)
+		if err != nil {
+			return field.ErrorList{field.Forbidden(
+				grafanaBase.Child("createDatasource"),
+				fmt.Sprintf("Cannot create a data source for Tempo: %v", err),
+			)}
+		}
 	}
 
 	return nil
@@ -713,7 +736,7 @@ func (v *validator) validate(ctx context.Context, tempo *v1alpha1.TempoStack) (a
 	allWarnings = append(allWarnings, v.validateJaegerQueryDeprecation(*tempo)...)
 	addValidationResults(v.validateGateway(ctx, *tempo))
 	allErrors = append(allErrors, v.validateTenantConfigs(*tempo)...)
-	allErrors = append(allErrors, v.validateObservability(*tempo)...)
+	allErrors = append(allErrors, v.validateObservability(ctx, *tempo)...)
 	allErrors = append(allErrors, v.validateDeprecatedFields(*tempo)...)
 	allErrors = append(allErrors, v.validateReceiverTLS(*tempo)...)
 	allErrors = append(allErrors, v.validateMetricsGenerator(*tempo)...)

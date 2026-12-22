@@ -154,7 +154,7 @@ func TestBuildConfiguration_MetricsGeneratorProcessors(t *testing.T) {
 				Template: v1alpha1.TempoTemplateSpec{
 					MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
 						Enabled:         true,
-						RemoteWriteURLs: []string{"http://prometheus:9090/api/v1/write"},
+						RemoteWriteURLs: []string{"http://prometheus:9090/api/v1/write?a=1&b=2+3"},
 						Processors:      []string{"service-graphs", "span-metrics"},
 					},
 				},
@@ -177,6 +177,8 @@ func TestBuildConfiguration_MetricsGeneratorProcessors(t *testing.T) {
 	overrides, ok := rendered["overrides"].(map[string]interface{})
 	require.True(t, ok)
 	require.Equal(t, []interface{}{"service-graphs", "span-metrics"}, overrides["metrics_generator_processors"])
+	// values must not be HTML-escaped
+	require.Contains(t, string(cfg), "url: http://prometheus:9090/api/v1/write?a=1&b=2+3")
 }
 
 func TestBuildConfiguration_RateLimits(t *testing.T) {

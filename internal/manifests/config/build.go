@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"embed"
 	"fmt"
-	"html/template"
 	"io"
 	"path"
 	"strings"
+	"text/template"
 	"time"
 
 	"k8s.io/utils/ptr"

@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: tempostack
+note: Do not HTML-escape values in the Tempo configuration, e.g. `&` in metrics-generator remote write URLs or `'` in per-tenant override keys
+issues: [1798]
+subtext:

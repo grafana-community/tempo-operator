@@ -41,18 +41,12 @@ func updateMetrics(metric *prometheus.GaugeVec, conditions []metav1.Condition, n
 	}
 }
 
-// ClearTempoStackMetrics sets status condition metrics to zero.
+// ClearTempoStackMetrics removes the status condition metrics of a deleted TempoStack.
 func ClearTempoStackMetrics(namespace string, name string) {
-	for _, cond := range v1alpha1.AllStatusConditions {
-		condStr := string(cond)
-		metricTempoStackStatusCondition.WithLabelValues(namespace, name, condStr).Set(0)
-	}
+	metricTempoStackStatusCondition.DeletePartialMatch(prometheus.Labels{"stack_namespace": namespace, "stack_name": name})
 }
 
-// ClearMonolithicMetrics sets status condition metrics to zero.
+// ClearMonolithicMetrics removes the status condition metrics of a deleted TempoMonolithic.
 func ClearMonolithicMetrics(namespace string, name string) {
-	for _, cond := range v1alpha1.AllStatusConditions {
-		condStr := string(cond)
-		metricTempoMonolithicStatusCondition.WithLabelValues(namespace, name, condStr).Set(0)
-	}
+	metricTempoMonolithicStatusCondition.DeletePartialMatch(prometheus.Labels{"stack_namespace": namespace, "stack_name": name})
 }

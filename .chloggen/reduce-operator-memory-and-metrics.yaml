@@ -1,0 +1,5 @@
+change_type: enhancement
+component: operator
+note: Only cache pods managed by the operator, and remove the status condition metrics of deleted instances instead of setting them to zero
+issues: [1803]
+subtext:

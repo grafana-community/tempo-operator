@@ -12,8 +12,12 @@ import (
 	configv1 "github.com/openshift/api/config/v1"
 	openshifttls "github.com/openshift/controller-runtime-common/pkg/tls"
 	"github.com/spf13/cobra"
+	corev1 "k8s.io/api/core/v1"
+	"k8s.io/apimachinery/pkg/labels"
 	_ "k8s.io/client-go/plugin/pkg/client/auth"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/cache"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/healthz"
 	"sigs.k8s.io/controller-runtime/pkg/manager"
 
@@ -47,6 +51,11 @@ func start(c *cobra.Command, args []string) {
 		options.Metrics.CertDir = certDir
 		options.Metrics.CertName, _ = c.Flags().GetString("metrics-tls-cert-file")
 		options.Metrics.KeyName, _ = c.Flags().GetString("metrics-tls-private-key-file")
+	}
+
+	// Only cache operand pods (they all carry the managed-by label), not every pod in the cluster.
+	options.Cache.ByObject = map[client.Object]cache.ByObject{
+		&corev1.Pod{}: {Label: labels.SelectorFromSet(labels.Set{"app.kubernetes.io/managed-by": "tempo-operator"})},
 	}
 
 	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), options)

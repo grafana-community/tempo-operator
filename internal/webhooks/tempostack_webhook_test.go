@@ -146,6 +146,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 						QueryFrontend: v1alpha1.TempoQueryFrontendSpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								Replicas:           ptr.To(int32(1)),
@@ -229,6 +234,11 @@ func TestDefault(t *testing.T) {
 						Gateway: v1alpha1.TempoGatewaySpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								Replicas:           ptr.To(int32(1)),
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
@@ -321,6 +331,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 					},
 				},
 			},
@@ -391,6 +406,11 @@ func TestDefault(t *testing.T) {
 						Gateway: v1alpha1.TempoGatewaySpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								Replicas:           ptr.To(int32(1)),
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
@@ -520,6 +540,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 					},
 				},
 			},
@@ -630,6 +655,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 						QueryFrontend: v1alpha1.TempoQueryFrontendSpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								Replicas:           ptr.To(int32(1)),
@@ -720,6 +750,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 					},
 				},
 			},
@@ -804,6 +839,11 @@ func TestDefault(t *testing.T) {
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 					},
 				},
 			},
@@ -880,7 +920,8 @@ func TestDefault(t *testing.T) {
 						},
 						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
-								Replicas: ptr.To(int32(2)),
+								Replicas:           ptr.To(int32(2)),
+								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
 					},
@@ -954,6 +995,11 @@ func TestDefault(t *testing.T) {
 						Gateway: v1alpha1.TempoGatewaySpec{
 							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								Replicas:           ptr.To(int32(1)),
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
 								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
@@ -1052,6 +1098,11 @@ func TestDefault(t *testing.T) {
 								},
 							},
 						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
+							},
+						},
 					},
 					Tenants: &v1alpha1.TenantsSpec{
 						Mode: v1alpha1.ModeOpenShift,
@@ -1145,6 +1196,11 @@ func TestDefault(t *testing.T) {
 							},
 							Ingress: v1alpha1.IngressSpec{
 								Type: v1alpha1.IngressTypeNone,
+							},
+						},
+						MetricsGenerator: v1alpha1.TempoMetricsGeneratorSpec{
+							TempoComponentSpec: v1alpha1.TempoComponentSpec{
+								PodSecurityContext: defaultPodSecurityContext,
 							},
 						},
 					},

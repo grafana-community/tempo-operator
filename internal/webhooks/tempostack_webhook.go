@@ -245,6 +245,7 @@ func (d *Defaulter) Default(ctx context.Context, r *v1alpha1.TempoStack) error {
 	applyDefaultPodSecurityContext(&r.Spec.Template.Querier.PodSecurityContext, defaultPSC)
 	applyDefaultPodSecurityContext(&r.Spec.Template.QueryFrontend.PodSecurityContext, defaultPSC)
 	applyDefaultPodSecurityContext(&r.Spec.Template.Gateway.PodSecurityContext, defaultPSC)
+	applyDefaultPodSecurityContext(&r.Spec.Template.MetricsGenerator.PodSecurityContext, defaultPSC)
 
 	return nil
 }

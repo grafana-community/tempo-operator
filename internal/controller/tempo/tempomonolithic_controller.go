@@ -405,9 +405,9 @@ func (r *TempoMonolithicReconciler) findTempoMonolithicForStorageSecret(ctx cont
 		}
 	}
 
-	ccoStack := v1alpha1.TempoStack{}
+	ccoMonolithic := v1alpha1.TempoMonolithic{}
 	err = r.Get(ctx, client.ObjectKey{Namespace: secret.GetNamespace(),
-		Name: manifestutils.TempoFromManagerCredentialSecretName(secret.GetName())}, &ccoStack)
+		Name: manifestutils.TempoFromManagerCredentialSecretName(secret.GetName())}, &ccoMonolithic)
 
 	if err != nil {
 		if !apierrors.IsNotFound(err) {
@@ -416,8 +416,8 @@ func (r *TempoMonolithicReconciler) findTempoMonolithicForStorageSecret(ctx cont
 	} else {
 		requests = append(requests, reconcile.Request{
 			NamespacedName: types.NamespacedName{
-				Name:      ccoStack.GetName(),
-				Namespace: ccoStack.GetNamespace(),
+				Name:      ccoMonolithic.GetName(),
+				Namespace: ccoMonolithic.GetNamespace(),
 			},
 		})
 	}

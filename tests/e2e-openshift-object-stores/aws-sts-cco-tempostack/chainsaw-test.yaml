@@ -3,24 +3,24 @@ kind: Test
 metadata:
   name: aws-sts-cco-tempostack
   labels:
-    type: aws-sts-cco
+    type: token
 spec:
   # We need to run this test serially cause the operator is restarted after patching the operator subscription with ROLEARN
   concurrent: false
-  description: Test TempoStack support for AWS S3 using STS. This test is meant to be run from OpenShift CI as it depends on the credentials from CI.
+  description: Test TempoStack support for AWS S3 using STS.
   namespace: chainsaw-aws-sts-cco-tempostack
   steps:
   - name: Create AWS S3 bucket, IAM policy and role required for STS
     try:
     - script:
         timeout: 2m
-        content: ../_common/aws-sts-bucket.sh create tempo-simplest
+        content: ../_common/aws-sts-bucket.sh setup tempo-simplest
     - assert:
         file: 00-aws-sts-s3-create-assert.yaml
     cleanup:
     - script:
         timeout: 2m
-        content: ../_common/aws-sts-bucket.sh delete
+        content: ../_common/aws-sts-bucket.sh cleanup
   - name: Configure the operator with the IAM role ARN
     try:
     - script:

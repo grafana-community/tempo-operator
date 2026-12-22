@@ -3,22 +3,22 @@ kind: Test
 metadata:
   name: aws-sts-monolithic
   labels:
-    type: aws-sts
+    type: token
 spec:
-  description: Test Tempo Monolithic support for AWS S3 using STS. This test is meant to be run from OpenShift CI as it uses the CI provided secrets.
+  description: Test Tempo Monolithic support for AWS S3 using STS.
   namespace: chainsaw-aws-sts-monolithic
   steps:
   - name: Create AWS S3 bucket, IAM policy and role required for STS
     try:
     - script:
         timeout: 2m
-        content: ../_common/aws-sts-bucket.sh create tempo-simplest
+        content: ../_common/aws-sts-bucket.sh setup tempo-simplest
     - assert:
         file: 00-aws-sts-s3-create-assert.yaml
     cleanup:
     - script:
         timeout: 2m
-        content: ../_common/aws-sts-bucket.sh delete
+        content: ../_common/aws-sts-bucket.sh cleanup
   - name: Install Tempo Monolithic
     try:
     - apply:

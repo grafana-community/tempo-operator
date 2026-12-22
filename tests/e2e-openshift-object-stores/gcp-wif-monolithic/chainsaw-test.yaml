@@ -3,22 +3,22 @@ kind: Test
 metadata:
   name: gcp-wif-monolithic
   labels:
-    type: gcp-wif
+    type: token
 spec:
-  description: Test TempoStack support for GCP WIF using STS.
+  description: Test Tempo Monolithic support for Google Cloud Storage using Workload Identity Federation.
   namespace: chainsaw-gcp-wif-monolithic
   steps:
-  - name: Create AWS S3 bucket, IAM policy and role required for STS
+  - name: Create GCS bucket, service account and workload identity federation
     try:
     - script:
-        timeout: 2m
-        content: ./gcp-wif-create.sh
+        timeout: 5m
+        content: ../_common/gcp-wif-bucket.sh setup tempo-simplest
     - assert:
         file: 00-gcp-wif-create-assert.yaml
     cleanup:
     - script:
-        timeout: 2m
-        content: ./gcp-wif-delete.sh
+        timeout: 5m
+        content: ../_common/gcp-wif-bucket.sh cleanup
   - name: Install Tempo Monolithic
     try:
     - apply:

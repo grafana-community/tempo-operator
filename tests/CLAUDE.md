@@ -48,7 +48,7 @@ docker run --rm -v /path/to/kubeconfig:/kubeconfig tempo-operator-tests
 - **e2e/**: Core end-to-end tests (compatibility, custom-ca, gateway, monolithic variants, receivers)
 - **e2e-openshift/**: OpenShift-specific tests (multitenancy, monitoring, RBAC, TLS, routes)
 - **e2e-openshift-olm/**: OpenShift tests which require the operator to be installed via OLM (operator configuration via the subscription)
-- **e2e-openshift-object-stores/**: Cloud provider object store integration (AWS STS, Azure WIF, GCP WIF)
+- **e2e-openshift-object-stores/**: Cloud object storage with static credentials and short-lived tokens (AWS, Azure, GCP, IBM)
 - **e2e-openshift-ossm/**: OpenShift Service Mesh integration tests
 - **e2e-openshift-serverless/**: Knative/Serverless integration tests
 - **e2e-openshift-upgrade/**: OpenShift operator upgrade tests
@@ -146,8 +146,7 @@ The tests directory includes comprehensive README files that serve as configurat
 - **[Monolithic Single Tenant Auth](./e2e-openshift/monolithic-single-tenant-auth/README.md)** - Simple deployment with OpenShift authentication
 
 ### Cloud Integrations & Advanced Features
-- **[AWS STS Authentication](./e2e-openshift-object-stores/aws-sts-tempostack/README.md)** - IAM roles, STS tokens, secure AWS S3 access
-- **[Azure Workload Identity](./e2e-openshift-object-stores/azure-wif-tempostack/README.md)** - Managed identity, federated credentials, Azure Blob storage
+- **[Cloud Object Storage](./e2e-openshift-object-stores/README.md)** - AWS S3, Azure Blob, GCS and IBM COS with static credentials, AWS STS and WIF
 - **[OpenShift Service Mesh](./e2e-openshift-ossm/ossm-tempostack/README.md)** - Istio integration, service mesh observability, sidecar tracing
 - **[Knative Serverless](./e2e-openshift-serverless/tempo-serverless/README.md)** - Serverless workload tracing, event-driven architectures
 

@@ -2,6 +2,8 @@ apiVersion: chainsaw.kyverno.io/v1alpha1
 kind: Test
 metadata:
   name: azure-static-monolithic
+  labels:
+    type: static
 spec:
   namespace: chainsaw-azure-static-monolithic
   steps:
@@ -9,13 +11,13 @@ spec:
     try:
     - script:
         timeout: 5m
-        content: ./create-bucket.sh
+        content: ../_common/azure-static-bucket.sh setup
     - assert:
         file: 00-assert.yaml
     cleanup:
     - script:
         timeout: 5m
-        content: ./delete-bucket.sh
+        content: ../_common/azure-static-bucket.sh cleanup
   - name: step-01
     try:
     - apply:

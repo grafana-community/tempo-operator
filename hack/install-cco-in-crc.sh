@@ -1,63 +1,67 @@
 #!/bin/bash
-# Run the Cloud Credential Operator (CCO) in AWS STS mode on an OpenShift Local (CRC) cluster,
-# so that CredentialsRequests with an STS role ARN get provisioned.
-#
-# Why the workarounds: CRC has the CloudCredential capability disabled (and CVO overrides that
-# keep the CCO deployment unmanaged), an empty service account issuer that AWS cannot reach,
-# and platform None, which makes CCO start a no-op actuator. CCO only reads the platform at
-# startup, so step 6 reports AWS while the CCO pod restarts and then switches back to None.
+# Run the Cloud Credential Operator (CCO) in AWS STS mode on an OpenShift Local (CRC) cluster, so that CredentialsRequests with an STS role ARN get provisioned.
+# Optionally register the cluster's OIDC issuer in GCP, for the GCP Workload Identity Federation e2e tests.
 #
 # Usage:
 #   ./hack/install-cco-in-crc.sh setup        # steps 1-7; safe to rerun, e.g. after the CCO pod restarted (crc stop/start)
 #   ./hack/install-cco-in-crc.sh smoke-test   # step 7 only
 #   ./hack/install-cco-in-crc.sh cleanup      # delete the S3 bucket and the IAM OIDC provider created by ccoctl
+#   ./hack/install-cco-in-crc.sh setup-gcp-provider    # create a GCP workload identity pool and provider for the issuer (after setup)
+#   ./hack/install-cco-in-crc.sh cleanup-gcp-provider  # delete the GCP workload identity pool and provider
 #
 # Settings (not configurable):
 #   AWS region   us-east-2 (same as the e2e tests)
-#   OIDC bucket  openshift-crc-sts-<first 8 chars of cluster ID>-oidc (and the matching IAM OIDC provider)
-#   Work dir     a temporary directory (ccoctl binary and its output), deleted on exit
+#   OIDC bucket  openshift-crc-sts-<local username>-oidc (and the matching IAM OIDC provider)
+#   GCP project  the project of the gcloud CLI (gcloud config get project)
+#   GCP pool     openshift-crc-sts-<local username> with the OIDC provider "cluster"
+#   Work dir     ./.cco-setup (ccoctl binary and its output; deleted when the command succeeds)
 #
 # WARNING: unsupported workarounds, only for throwaway CRC instances. Enabling the CloudCredential
 # capability cannot be undone; use `crc delete && crc start` to get a clean cluster.
 set -euo pipefail
 
-export AWS_PAGER=""
-export AWS_REGION=us-east-2
-CRC_SERVER=https://api.crc.testing:6443
-CLUSTER_ID=$(oc get clusterversion version -o jsonpath='{.spec.clusterID}') || { echo "Failed to get OpenShift cluster ID"; exit 1; }
-AWS_NAME_PREFIX="openshift-crc-sts-${CLUSTER_ID:0:8}"
+declare -rx AWS_PAGER=""
+declare -rx AWS_REGION=us-east-2
+readonly CRC_SERVER=https://api.crc.testing:6443
+readonly AWS_NAME_PREFIX="openshift-crc-sts-$(whoami)"
 # ccoctl names the S3 bucket "<name>-oidc" and the IAM OIDC provider after the bucket URL.
-OIDC_NAME="${AWS_NAME_PREFIX}"
-OIDC_BUCKET="${OIDC_NAME}-oidc"
-OIDC_URL="https://${OIDC_BUCKET}.s3.${AWS_REGION}.amazonaws.com"
-# Set by make_workdir.
-WORKDIR=""
-CCOCTL=""
-CCO_NS=openshift-cloud-credential-operator
+readonly OIDC_NAME="${AWS_NAME_PREFIX}"
+readonly OIDC_BUCKET="${OIDC_NAME}-oidc"
+readonly OIDC_URL="https://${OIDC_BUCKET}.s3.${AWS_REGION}.amazonaws.com"
+readonly WORKDIR="$PWD/.cco-setup"
+readonly CCOCTL="$WORKDIR/ccoctl"
+readonly CCO_NS=openshift-cloud-credential-operator
+readonly GCP_POOL_ID="${AWS_NAME_PREFIX}"
+readonly GCP_PROVIDER_ID=cluster
 
 log() { echo -e "\n==> $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 usage() { sed -n '/^set -euo/q; 2,$s/^# \{0,1\}//p' "$0"; exit 1; }
 
-# Nothing in the work dir is needed after the script exits: ccoctl is copied out of the CCO pod
-# again on every run, and the key and ccoctl output are regenerated.
-make_workdir() {
-  WORKDIR=$(mktemp -d -t cco-setup.XXXXXX)
-  CCOCTL="$WORKDIR/ccoctl"
-  trap remove_workdir EXIT
-}
-remove_workdir() { rm -rf "$WORKDIR"; }
-
 check_prereqs() {
   local cmd server
-  for cmd in oc aws jq curl base64; do
+  for cmd in oc jq curl base64; do
     command -v "$cmd" >/dev/null || die "$cmd not found in PATH"
   done
   server=$(oc whoami --show-server) && oc whoami >/dev/null || die "oc is not logged in"
   [ "$server" = "$CRC_SERVER" ] || die "oc points at $server, not a CRC cluster (expected $CRC_SERVER)"
   [ "$(oc auth can-i '*' '*' --all-namespaces)" = "yes" ] || die "oc user is not cluster-admin"
+  mkdir -p "$WORKDIR"
+}
+
+check_aws_prereqs() {
+  command -v aws >/dev/null || die "aws not found in PATH"
   aws sts get-caller-identity >/dev/null || die "aws CLI is not logged in"
   [ "${#OIDC_BUCKET}" -le 63 ] || die "S3 bucket name $OIDC_BUCKET is longer than 63 characters"
+}
+
+check_gcp_prereqs() {
+  command -v gcloud >/dev/null || die "gcloud not found in PATH"
+  GCP_PROJECT=$(gcloud config get project 2>/dev/null)
+  [ -n "$GCP_PROJECT" ] || die "no GCP project configured, run 'gcloud config set project PROJECT_ID'"
+  export CLOUDSDK_CORE_PROJECT="$GCP_PROJECT"
+  # Workload identity pool IDs must be 4-32 characters long
+  [ "${#GCP_POOL_ID}" -le 32 ] || die "workload identity pool ID $GCP_POOL_ID is longer than 32 characters"
 }
 
 confirm() {
@@ -108,6 +112,10 @@ step1_enable_cco() {
 
 step2_get_ccoctl() {
   log "Step 2: get ccoctl"
+  if [ -x "$CCOCTL" ]; then
+    echo "using $CCOCTL"
+    return
+  fi
   # ccoctl ships in the operator image, so copy it out of the running CCO pod.
   local pod
   pod=$(oc get pod -n "$CCO_NS" -l app=cloud-credential-operator -o jsonpath='{.items[0].metadata.name}')
@@ -208,8 +216,7 @@ step6_start_cco_with_aws_actuator() {
     done
     oc patch mcp master --type merge -p '{"spec":{"paused":false}}'
   }
-  # This replaces the trap set by make_workdir, so remove the work dir here as well.
-  trap 'restore_platform; remove_workdir' EXIT
+  trap restore_platform EXIT
 
   oc patch infrastructure cluster --subresource=status --type merge \
     -p "{\"status\":{\"platformStatus\":{\"type\":\"AWS\",\"aws\":{\"region\":\"$AWS_REGION\"}}}}"
@@ -221,7 +228,7 @@ step6_start_cco_with_aws_actuator() {
   done
   echo "CCO: ${actuator:-no actuator logged after 3 minutes}"
 
-  trap remove_workdir EXIT
+  trap - EXIT
   restore_platform
   [ "$actuator" = "initializing AWS actuator" ] || die "CCO did not start the AWS actuator"
 }
@@ -263,6 +270,68 @@ EOF
   echo "smoke test passed"
 }
 
+setup_gcp_provider() {
+  log "Create the GCP workload identity pool and provider"
+  [ "$(oc get authentication.config.openshift.io cluster -o jsonpath='{.spec.serviceAccountIssuer}')" = "$OIDC_URL" ] \
+    || die "the service account issuer is not $OIDC_URL, run '$0 setup' first"
+
+  cat <<EOF
+GCP project: $GCP_PROJECT
+
+GCP resources created in project $GCP_PROJECT:
+  - workload identity pool ${GCP_POOL_ID}
+  - OIDC provider ${GCP_PROVIDER_ID} in this pool, trusting tokens of the issuer ${OIDC_URL}
+
+Remove the GCP resources with: $0 cleanup-gcp-provider
+
+EOF
+  read -r -p "Continue? [y/N] " answer
+  [[ "$answer" =~ ^[yY]$ ]] || die "aborted"
+
+  gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
+
+  # Deleted pools and providers are kept for 30 days and their IDs can't be reused, therefore undelete them if they exist.
+  local pool_state provider_state
+  pool_state=$(gcloud iam workload-identity-pools describe "$GCP_POOL_ID" --location global --format "value(state)" 2>/dev/null || true)
+  if [ -z "$pool_state" ]; then
+    gcloud iam workload-identity-pools create "$GCP_POOL_ID" --location global --quiet
+  elif [ "$pool_state" = "DELETED" ]; then
+    gcloud iam workload-identity-pools undelete "$GCP_POOL_ID" --location global --quiet
+  fi
+
+  provider_state=$(gcloud iam workload-identity-pools providers describe "$GCP_PROVIDER_ID" --workload-identity-pool "$GCP_POOL_ID" --location global --format "value(state)" 2>/dev/null || true)
+  if [ -z "$provider_state" ]; then
+    gcloud iam workload-identity-pools providers create-oidc "$GCP_PROVIDER_ID" \
+      --workload-identity-pool "$GCP_POOL_ID" \
+      --location global \
+      --issuer-uri "$OIDC_URL" \
+      --attribute-mapping "google.subject=assertion.sub" \
+      --quiet
+  else
+    if [ "$provider_state" = "DELETED" ]; then
+      gcloud iam workload-identity-pools providers undelete "$GCP_PROVIDER_ID" --workload-identity-pool "$GCP_POOL_ID" --location global --quiet
+    fi
+    # The issuer might have changed since the provider was created
+    gcloud iam workload-identity-pools providers update-oidc "$GCP_PROVIDER_ID" \
+      --workload-identity-pool "$GCP_POOL_ID" \
+      --location global \
+      --issuer-uri "$OIDC_URL" \
+      --quiet
+  fi
+  echo "workload identity provider $GCP_PROVIDER_ID in pool $GCP_POOL_ID is ready"
+}
+
+cleanup_gcp_provider() {
+  log "Delete the GCP workload identity pool and provider"
+  # Deleting the pool also deletes its provider.
+  if [ "$(gcloud iam workload-identity-pools describe "$GCP_POOL_ID" --location global --format "value(state)" 2>/dev/null || true)" = "ACTIVE" ]; then
+    gcloud iam workload-identity-pools delete "$GCP_POOL_ID" --location global --quiet
+    echo "workload identity pool $GCP_POOL_ID deleted"
+  else
+    echo "workload identity pool $GCP_POOL_ID does not exist"
+  fi
+}
+
 cleanup() {
   log "Delete the OIDC bucket and IAM provider"
   step2_get_ccoctl
@@ -272,14 +341,15 @@ cleanup() {
 }
 
 case "${1:-}" in
-  setup|smoke-test|cleanup) check_prereqs ;;
+  setup|cleanup) check_prereqs; check_aws_prereqs ;;
+  smoke-test) check_prereqs ;;
+  setup-gcp-provider|cleanup-gcp-provider) check_prereqs; check_gcp_prereqs ;;
   *) usage ;;
 esac
 
 case "$1" in
   setup)
     confirm
-    make_workdir
     step1_enable_cco
     step2_get_ccoctl
     step3_create_identity_provider
@@ -291,8 +361,10 @@ case "$1" in
     echo "To delete the AWS resources (S3 bucket and IAM OIDC provider $OIDC_BUCKET), run: $0 cleanup"
     ;;
   smoke-test) step7_smoke_test ;;
-  cleanup)
-    make_workdir
-    cleanup
-    ;;
+  cleanup) cleanup ;;
+  setup-gcp-provider) setup_gcp_provider ;;
+  cleanup-gcp-provider) cleanup_gcp_provider ;;
 esac
+
+# Only reached on success; on failure the work dir is kept for debugging and reruns.
+rm -rf "$WORKDIR"

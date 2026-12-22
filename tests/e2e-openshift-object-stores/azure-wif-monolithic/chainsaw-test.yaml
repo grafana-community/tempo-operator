@@ -3,22 +3,22 @@ kind: Test
 metadata:
   name: azure-wif-monolithic
   labels:
-    type: azure-wif
+    type: token
 spec:
-  description: Test TempoStack support for Azure WIF using STS.
+  description: Test Tempo Monolithic support for Azure Blob Storage using Workload Identity Federation.
   namespace: chainsaw-azure-wif-monolithic
   steps:
-  - name: Create Azure WIF bucket
+  - name: Create Azure storage account, managed identity and federated credentials required for WIF
     try:
     - script:
         timeout: 10m
-        content: ./azure-wif-create.sh
+        content: ../_common/azure-wif-bucket.sh setup tempo-simplest
     - assert:
         file: 00-azure-wif-create-assert.yaml
     cleanup:
     - script:
         timeout: 5m
-        content: ./azure-wif-delete.sh
+        content: ../_common/azure-wif-bucket.sh cleanup
   - name: Install Tempo Monolithic
     try:
     - apply:

@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: tempomonolithic
+note: Fix operator panic when the S3 storage backend is selected without an `s3` section
+issues: [1799]
+subtext:

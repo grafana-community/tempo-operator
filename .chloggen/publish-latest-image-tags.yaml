@@ -1,0 +1,7 @@
+change_type: enhancement
+component: operator
+note: Publish the must-gather and test-utils images with a `latest` tag
+issues: [1806]
+subtext: |
+  The must-gather image now uses the same tagging scheme as the operator image (`X.Y.Z`, `X.Y`, `vX.Y.Z`, `latest`).
+  The `test-utils` image is no longer tagged with `main`, use `latest` instead.

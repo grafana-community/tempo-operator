@@ -44,6 +44,17 @@ jobs:
             type=semver,pattern={{raw}},value=${{ inputs.version_tag }}
             type=ref,event=branch
 
+      - name: Docker meta (must-gather)
+        id: must_gather_meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}/must-gather
+          tags: |
+            type=semver,pattern={{version}},value=${{ inputs.version_tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.version_tag }}
+            type=semver,pattern={{raw}},value=${{ inputs.version_tag }}
+            type=ref,event=branch
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
@@ -81,5 +92,5 @@ jobs:
           file: ./cmd/gather/Dockerfile
           platforms: linux/amd64,linux/arm64,linux/s390x,linux/ppc64le
           push: ${{ inputs.push }}
-          tags: ghcr.io/${{ github.repository }}/must-gather:${{ inputs.version_tag }}
-          labels: ${{ steps.docker_meta.outputs.labels }}
+          tags: ${{ steps.must_gather_meta.outputs.tags }}
+          labels: ${{ steps.must_gather_meta.outputs.labels }}

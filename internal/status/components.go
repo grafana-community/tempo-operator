@@ -116,14 +116,16 @@ func GetComponentsStatus(ctx context.Context, k StatusClient, s v1alpha1.TempoSt
 		len(cs.Ingester[v1alpha1.PodFailed]) +
 		len(cs.Querier[v1alpha1.PodFailed]) +
 		len(cs.QueryFrontend[v1alpha1.PodFailed]) +
-		len(cs.MetricsGenerator[v1alpha1.PodFailed])
+		len(cs.MetricsGenerator[v1alpha1.PodFailed]) +
+		len(cs.Gateway[v1alpha1.PodFailed])
 
 	unknown := len(cs.Compactor[v1alpha1.PodStatusUnknown]) +
 		len(cs.Distributor[v1alpha1.PodStatusUnknown]) +
 		len(cs.Ingester[v1alpha1.PodStatusUnknown]) +
 		len(cs.Querier[v1alpha1.PodStatusUnknown]) +
 		len(cs.QueryFrontend[v1alpha1.PodStatusUnknown]) +
-		len(cs.MetricsGenerator[v1alpha1.PodStatusUnknown])
+		len(cs.MetricsGenerator[v1alpha1.PodStatusUnknown]) +
+		len(cs.Gateway[v1alpha1.PodStatusUnknown])
 
 	if failed != 0 || unknown != 0 {
 		s.Status.Conditions = FailedCondition(s)
@@ -136,7 +138,8 @@ func GetComponentsStatus(ctx context.Context, k StatusClient, s v1alpha1.TempoSt
 		len(cs.Ingester[v1alpha1.PodPending]) +
 		len(cs.Querier[v1alpha1.PodPending]) +
 		len(cs.QueryFrontend[v1alpha1.PodPending]) +
-		len(cs.MetricsGenerator[v1alpha1.PodPending])
+		len(cs.MetricsGenerator[v1alpha1.PodPending]) +
+		len(cs.Gateway[v1alpha1.PodPending])
 
 	// Check for running (not ready) pods
 	running := len(cs.Compactor[v1alpha1.PodRunning]) +
@@ -144,7 +147,8 @@ func GetComponentsStatus(ctx context.Context, k StatusClient, s v1alpha1.TempoSt
 		len(cs.Ingester[v1alpha1.PodRunning]) +
 		len(cs.Querier[v1alpha1.PodRunning]) +
 		len(cs.QueryFrontend[v1alpha1.PodRunning]) +
-		len(cs.MetricsGenerator[v1alpha1.PodRunning])
+		len(cs.MetricsGenerator[v1alpha1.PodRunning]) +
+		len(cs.Gateway[v1alpha1.PodRunning])
 
 	if pending != 0 || running != 0 {
 		s.Status.Conditions = PendingCondition(s)

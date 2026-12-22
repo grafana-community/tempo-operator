@@ -1,0 +1,5 @@
+change_type: bug_fix
+component: tempostack
+note: Take the gateway pods into account when computing the Ready, Pending and Failed conditions
+issues: [1801]
+subtext:

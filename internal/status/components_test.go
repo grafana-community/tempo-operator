@@ -14,6 +14,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
 	"github.com/grafana-community/tempo-operator/api/tempo/v1alpha1"
+	"github.com/grafana-community/tempo-operator/internal/manifests/manifestutils"
 )
 
 func TestSetComponentsStatus_WhenListReturnError_ReturnError(t *testing.T) {
@@ -460,4 +461,27 @@ func TestComponentStatus_Serialization(t *testing.T) {
 		"gateway": {},
 		"metricsGenerator": {}
 	}`, string(serialized))
+}
+
+func TestSetComponentsStatus_WhenGatewayPodFailed(t *testing.T) {
+	k := &statusClientStub{}
+	k.GetPodsComponentStub = func(ctx context.Context, componentName string, stack v1alpha1.TempoStack) (*corev1.PodList, error) {
+		phase := corev1.PodRunning
+		if componentName == manifestutils.GatewayComponentName {
+			phase = corev1.PodFailed
+		}
+		return &corev1.PodList{Items: []corev1.Pod{{
+			ObjectMeta: metav1.ObjectMeta{Name: componentName},
+			Status: corev1.PodStatus{
+				Phase:             phase,
+				ContainerStatuses: []corev1.ContainerStatus{{Ready: true}},
+			},
+		}}}, nil
+	}
+
+	s := v1alpha1.TempoStack{ObjectMeta: metav1.ObjectMeta{Name: "my-stack", Namespace: "some-ns"}}
+	status, err := GetComponentsStatus(context.TODO(), k, s)
+	require.NoError(t, err)
+	require.Len(t, status.Conditions, 1)
+	assert.Equal(t, string(v1alpha1.ConditionFailed), status.Conditions[0].Type)
 }

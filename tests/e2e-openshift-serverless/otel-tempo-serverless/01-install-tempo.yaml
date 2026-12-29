@@ -9,11 +9,6 @@ spec:
       name: minio
       type: s3
   storageSize: 200M
-  resources:
-    total:
-      limits:
-        memory: 2Gi
-        cpu: 2000m
   template:
     queryFrontend:
       jaegerQuery:

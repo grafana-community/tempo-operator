@@ -56,9 +56,12 @@ spec:
     try:
     - script:
         content: |
+            HOST=$(oc -n istio-system get route istio-ingressgateway -o jsonpath='{.spec.host}')
+            # The ingress gateway can return 503/404 until it has the Bookinfo routes; wait for a 200 first.
+            curl -sf -o /dev/null --retry 30 --retry-delay 5 --retry-all-errors "http://${HOST}/productpage" || { echo "productpage not reachable via ${HOST}"; exit 1; }
             for i in {1..20}
             do
-                curl http://$(oc -n istio-system get route istio-ingressgateway -o jsonpath='{.spec.host}')/productpage
+                curl -s -o /dev/null -w "productpage: %{http_code}\n" "http://${HOST}/productpage"
                 sleep 1
             done
   - name: Check traces in Kiali

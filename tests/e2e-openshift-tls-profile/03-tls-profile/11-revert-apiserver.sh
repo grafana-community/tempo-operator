@@ -78,8 +78,10 @@ for pool in master worker; do
 done
 
 # After MCP stabilizes the operator pod may have been re-evicted; wait for its rollout again.
+# Use 10-minute timeout: the operator can crash-loop until the API server is reachable again after
+# node reboots, and CrashLoopBackOff delays can push its recovery past 5 minutes.
 echo "Waiting for operator deployment to be stable after MCP stabilization..."
-kubectl rollout status deployment/tempo-operator-controller -n openshift-tempo-operator --timeout=5m
+kubectl rollout status deployment/tempo-operator-controller -n openshift-tempo-operator --timeout=10m
 
 # Wait for the operator webhook endpoint to be available and remain stable.
 # The operator must be Running and its webhook ready before chainsaw cleanup deletes TempoStack/TempoMonolithic CRs.
